@@ -1,0 +1,17 @@
+# veri dosyaları
+/data/*
+!/data/.gitkeep
+*.pbf
+*.osm
+*.osm.bz2
+
+# ortam ve gizli bilgiler
+.env
+.env.*
+!.env.example
+
+# editör / sistem
+.vscode/
+.DS_Store
+*.kate-swp
+*.swp
