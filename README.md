@@ -37,6 +37,7 @@ Veri yükleme ve hesaplama (sırayla):
 ./scripts/01_osm_indir.sh      # Türkiye OSM verisini indirir (Geofabrik)
 ./scripts/02_bolge_kes.sh      # bölge sınırı + tampon, bölge PBF'i
 ./scripts/03_osm_yukle.sh      # osm.yol, osm.market, osm.sinir
+./scripts/04_ag_kur.sh         # yönlendirme grafı (kavşaklarda bölme, hızlar, bileşenler)
 ```
 
 Veri dosyaları `data/` altında tutulur (git'e girmez).
