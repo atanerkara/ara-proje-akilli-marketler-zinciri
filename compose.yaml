@@ -4,7 +4,8 @@ services:
   db:
     image: pgrouting/pgrouting:17-3.5-4.0.1   # PostgreSQL 17 + PostGIS 3.5 + pgRouting 4.0.1
     container_name: akilli-market-db
-    restart: unless-stopped
+    # proje diski takılı değilken otomatik başlamasın (bind mount bozulmasın)
+    restart: "no"
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-akilli_market}
       POSTGRES_USER: ${POSTGRES_USER:-akilli}
