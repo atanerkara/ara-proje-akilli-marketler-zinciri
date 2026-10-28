@@ -13,6 +13,7 @@ Hesaplamaların tamamı SQL/PL/pgSQL tarafında; istemciler sadece veritabanın�
 ## Gereksinimler
 
 - Docker ve Docker Compose
+- `osm2pgsql`, `osmium-tool`, `ogr2ogr` (GDAL)
 
 ## Veritabanı
 
@@ -27,3 +28,15 @@ kullanıcı/parola `akilli`). İmaj: `pgrouting/pgrouting:17-3.5-4.0.1`.
 
 > Proje diski takılı değilken konteyner otomatik başlamaz. `docker compose down -v` bütün
 > veriyi siler.
+
+## Veri
+
+Veri yükleme ve hesaplama (sırayla):
+
+```sh
+./scripts/01_osm_indir.sh      # Türkiye OSM verisini indirir (Geofabrik)
+./scripts/02_bolge_kes.sh      # bölge sınırı + tampon, bölge PBF'i
+./scripts/03_osm_yukle.sh      # osm.yol, osm.market, osm.sinir
+```
+
+Veri dosyaları `data/` altında tutulur (git'e girmez).
