@@ -38,6 +38,7 @@ Veri yükleme ve hesaplama (sırayla):
 ./scripts/02_bolge_kes.sh      # bölge sınırı + tampon, bölge PBF'i
 ./scripts/03_osm_yukle.sh      # osm.yol, osm.market, osm.sinir
 ./scripts/04_ag_kur.sh         # yönlendirme grafı (kavşaklarda bölme, hızlar, bileşenler)
+./scripts/05_market.sh         # market türü (mini/süper/hariç) ve grafa bağlama
 ```
 
 Veri dosyaları `data/` altında tutulur (git'e girmez).
