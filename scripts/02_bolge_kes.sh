@@ -22,7 +22,18 @@ bilgi "Bölge kesiliyor"
 osmium extract -O -p "$BOLGE_TAMPON" -s smart -S types=multipolygon,boundary \
     "$OSM_KAYNAK" -o "$gecici/bolge.osm.pbf"
 
-mv "$gecici/bolge.osm.pbf" "$BOLGE_PBF"
+if [[ -n "${GERCEK_DEPO_LON:-}" ]]; then
+    read -r x1 y1 x2 y2 < <(ogrinfo -so -al "$BOLGE_TAMPON" | sed -n 's/^Extent: (\(.*\), \(.*\)) - (\(.*\), \(.*\))$/\1 \2 \3 \4/p')
+    kutu=$(awk -v x1="$x1" -v y1="$y1" -v x2="$x2" -v y2="$y2" -v dx="$GERCEK_DEPO_LON" -v dy="$GERCEK_DEPO_LAT" -v p="$KORIDOR_PAY_DERECE" \
+        'function mn(a,b){return a<b?a:b} function mx(a,b){return a>b?a:b}
+         BEGIN{printf "%.4f,%.4f,%.4f,%.4f", mn(x1,dx)-p, mn(y1,dy)-p, mx(x2,dx)+p, mx(y2,dy)+p}')
+    bilgi "Depo koridoru (ana yollar: $KORIDOR_YOL_TURLERI), kutu: $kutu"
+    osmium extract -O -b "$kutu" -s complete_ways "$OSM_KAYNAK" -o "$gecici/kutu.osm.pbf"
+    osmium tags-filter -O "$gecici/kutu.osm.pbf" "w/highway=$KORIDOR_YOL_TURLERI" -o "$gecici/koridor.osm.pbf"
+    osmium merge -O "$gecici/bolge.osm.pbf" "$gecici/koridor.osm.pbf" -o "$BOLGE_PBF"
+else
+    mv "$gecici/bolge.osm.pbf" "$BOLGE_PBF"
+fi
 
 osmium fileinfo -e "$BOLGE_PBF" | grep -E "Number of (nodes|ways|relations)"
 bilgi "Tamam"
