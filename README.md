@@ -39,6 +39,12 @@ Veri yükleme ve hesaplama (sırayla):
 ./scripts/03_osm_yukle.sh      # osm.yol, osm.market, osm.sinir
 ./scripts/04_ag_kur.sh         # yönlendirme grafı (kavşaklarda bölme, hızlar, bileşenler)
 ./scripts/05_market.sh         # market türü (mini/süper/hariç) ve grafa bağlama
+./scripts/06_nufus.sh          # TÜİK mahalle nüfusu ve eşleştirme
+./scripts/07_depo.sh           # gerçek depo ve ideal depo
 ```
 
 Veri dosyaları `data/` altında tutulur (git'e girmez).
+
+TÜİK nüfus CSV'si `data/tuik_mahalle_nufus_istanbul_2025.csv` olarak repoda hazırdır (İstanbul, 2025). Başka bir il için TÜİK MEDAS > ADNKS > Belediye, köy ve mahalle nüfusları seçilip CSV indirilir.
+
+Depo ayarları `config/bolge.env` içindedir; gerçek depo boş bırakılırsa sadece ideal depo hesaplanır.

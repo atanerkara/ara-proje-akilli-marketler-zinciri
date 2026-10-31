@@ -1,6 +1,7 @@
 # veri dosyaları
 /data/*
 !/data/.gitkeep
+!/data/tuik_mahalle_nufus_istanbul_2025.csv
 *.pbf
 *.osm
 *.osm.bz2
