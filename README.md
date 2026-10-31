@@ -4,4 +4,47 @@ YTÜ Bilgisayar Mühendisliği BLM3010 projesi. Pilot bölgede (Beykoz) market h
 erişim/ihtiyaç durumunu ve tedarik rotalarını PostgreSQL + PostGIS + pgRouting içinde SQL ile
 hesaplayan bir uygulama.
 
+Bileşenler:
+
+- `sql/`, `scripts/`, `config/`, `compose.yaml`: veritabanı, veri yükleme ve hesaplama betikleri
+
 Hesaplamaların tamamı SQL/PL/pgSQL tarafında; istemciler sadece veritabanını çağırır.
+
+## Gereksinimler
+
+- Docker ve Docker Compose
+- `osm2pgsql`, `osmium-tool`, `ogr2ogr` (GDAL)
+
+## Veritabanı
+
+```sh
+cp .env.example .env
+docker compose up -d
+docker compose ps
+```
+
+Bağlantı bilgileri `.env` içinde (varsayılan: `localhost:5432`, veritabanı `akilli_market`,
+kullanıcı/parola `akilli`). İmaj: `pgrouting/pgrouting:17-3.5-4.0.1`.
+
+> Proje diski takılı değilken konteyner otomatik başlamaz. `docker compose down -v` bütün
+> veriyi siler.
+
+## Veri
+
+Veri yükleme ve hesaplama (sırayla):
+
+```sh
+./scripts/01_osm_indir.sh      # Türkiye OSM verisini indirir (Geofabrik)
+./scripts/02_bolge_kes.sh      # bölge sınırı + tampon, bölge PBF'i
+./scripts/03_osm_yukle.sh      # osm.yol, osm.market, osm.sinir
+./scripts/04_ag_kur.sh         # yönlendirme grafı (kavşaklarda bölme, hızlar, bileşenler)
+./scripts/05_market.sh         # market türü (mini/süper/hariç) ve grafa bağlama
+./scripts/06_nufus.sh          # TÜİK mahalle nüfusu ve eşleştirme
+./scripts/07_depo.sh           # gerçek depo ve ideal depo
+```
+
+Veri dosyaları `data/` altında tutulur (git'e girmez).
+
+TÜİK nüfus CSV'si `data/tuik_mahalle_nufus_istanbul_2025.csv` olarak repoda hazırdır (İstanbul, 2025). Başka bir il için TÜİK MEDAS > ADNKS > Belediye, köy ve mahalle nüfusları seçilip CSV indirilir.
+
+Depo ayarları `config/bolge.env` içindedir; gerçek depo boş bırakılırsa sadece ideal depo hesaplanır.
