@@ -41,6 +41,7 @@ Veri yükleme ve hesaplama (sırayla):
 ./scripts/05_market.sh         # market türü (mini/süper/hariç) ve grafa bağlama
 ./scripts/06_nufus.sh          # TÜİK mahalle nüfusu ve eşleştirme
 ./scripts/07_depo.sh           # gerçek depo ve ideal depo
+./scripts/08_konum.sh          # Voronoi, kapatma/genişletme, erişim, ihtiyaç
 ```
 
 Veri dosyaları `data/` altında tutulur (git'e girmez).
@@ -48,3 +49,15 @@ Veri dosyaları `data/` altında tutulur (git'e girmez).
 TÜİK nüfus CSV'si `data/tuik_mahalle_nufus_istanbul_2025.csv` olarak repoda hazırdır (İstanbul, 2025). Başka bir il için TÜİK MEDAS > ADNKS > Belediye, köy ve mahalle nüfusları seçilip CSV indirilir.
 
 Depo ayarları `config/bolge.env` içindedir; gerçek depo boş bırakılırsa sadece ideal depo hesaplanır.
+
+## Konum modülü
+
+Voronoi hizmet alanları, kapatma/genişletme adayları, erişim ve market ihtiyacı hesapları
+`konum` şemasında tutulur:
+
+```sh
+./scripts/08_konum.sh
+```
+
+Parametreler `public.parametre` tablosundaki `konum_*` değerleridir. Sadece konum modülünü
+yeniden hesaplamak için `CALL konum.hesapla();` çalıştırılabilir.
