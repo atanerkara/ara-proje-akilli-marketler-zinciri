@@ -42,6 +42,7 @@ Veri yükleme ve hesaplama (sırayla):
 ./scripts/06_nufus.sh          # TÜİK mahalle nüfusu ve eşleştirme
 ./scripts/07_depo.sh           # gerçek depo ve ideal depo
 ./scripts/08_konum.sh          # Voronoi, kapatma/genişletme, erişim, ihtiyaç
+./scripts/09_tedarik.sh        # maliyet matrisi, TSP
 ```
 
 Veri dosyaları `data/` altında tutulur (git'e girmez).
@@ -61,3 +62,15 @@ Voronoi hizmet alanları, kapatma/genişletme adayları, erişim ve market ihtiy
 
 Parametreler `public.parametre` tablosundaki `konum_*` değerleridir. Sadece konum modülünü
 yeniden hesaplamak için `CALL konum.hesapla();` çalıştırılabilir.
+
+## Tedarik modülü
+
+Depo, maliyet matrisi ve TSP rotaları `tedarik` şemasındadır:
+
+```sh
+./scripts/09_tedarik.sh
+```
+
+Aktif depo `depo_secim` parametresiyle seçilir (`ideal` veya `gercek`). TSP markası `tsp_marka`,
+maliyet ölçütü `tsp_maliyet` parametrelerinden okunur. Sadece tedarik modülünü yeniden hesaplamak
+için `CALL tedarik.hesapla();` çalıştırılabilir.
