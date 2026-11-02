@@ -11,6 +11,11 @@
 .env.*
 !.env.example
 
+# Python
+__pycache__/
+*.pyc
+.venv/
+
 # editör / sistem
 .vscode/
 .DS_Store

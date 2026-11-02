@@ -1,0 +1,12 @@
+[general]
+name=Akıllı Market
+qgisMinimumVersion=4.0
+supportsQt6=True
+description=Konum, tedarik (TSP) ve müşteri modüllerini QGIS'ten çalıştırır.
+about=İnce istemci: hesaplar PostgreSQL/PostGIS/pgRouting içindeki SQL fonksiyonlarında yapılır; eklenti parametreleri yazar, saklı yordamları çağırır ve sonuçları katman olarak gösterir.
+version=0.1.0
+author=Ahmet Taner KARA, Özgür AĞAR
+email=-
+repository=https://github.com/atanerkara/akilli-marketler-zinciri
+icon=simge.svg
+experimental=True
