@@ -56,3 +56,97 @@ BEGIN
     END IF;
     RETURN tur;
 END $$;
+
+CREATE OR REPLACE FUNCTION tedarik.yerel_arama(tur int[])
+RETURNS int[] LANGUAGE plpgsql STABLE AS $$
+DECLARE
+    n int := cardinality(tur);
+    en_iyi double precision := tedarik.tur_maliyet(tur);
+    aday int[];
+    m double precision;
+    iyilesti boolean := true;
+    i int; j int;
+BEGIN
+    -- 2-opt ve yer değiştirme ile tur iyileştirme
+    WHILE iyilesti LOOP
+        iyilesti := false;
+        <<iki_opt>>
+        FOR i IN 2 .. n - 1 LOOP
+            FOR j IN i + 1 .. n LOOP
+                aday := tur[1:i - 1] || tedarik.dizi_ters(tur[i:j]) || tur[j + 1:n];
+                m := tedarik.tur_maliyet(aday);
+                IF m < en_iyi - 1e-9 THEN
+                    tur := aday; en_iyi := m; iyilesti := true;
+                    EXIT iki_opt;
+                END IF;
+            END LOOP;
+        END LOOP;
+        CONTINUE WHEN iyilesti;
+        <<yer>>
+        FOR i IN 2 .. n LOOP
+            FOR j IN 1 .. n - 1 LOOP
+                CONTINUE WHEN j = i - 1;
+                aday := (tur[1:i - 1] || tur[i + 1:n]);
+                aday := aday[1:j] || tur[i] || aday[j + 1:n - 1];
+                m := tedarik.tur_maliyet(aday);
+                IF m < en_iyi - 1e-9 THEN
+                    tur := aday; en_iyi := m; iyilesti := true;
+                    EXIT yer;
+                END IF;
+            END LOOP;
+        END LOOP;
+    END LOOP;
+    RETURN tur;
+END $$;
+
+CREATE OR REPLACE FUNCTION tedarik.rastgele_turlar(depo int, subeler int[], sayi int, tohum double precision)
+RETURNS TABLE (deneme int, tur int[]) LANGUAGE plpgsql VOLATILE AS $$
+BEGIN
+    PERFORM setseed(tohum);
+    FOR deneme IN 1 .. sayi LOOP
+        SELECT depo || array_agg(s ORDER BY random()) INTO tur
+        FROM unnest(subeler) s;
+        RETURN NEXT;
+    END LOOP;
+END $$;
+
+CREATE OR REPLACE FUNCTION tedarik.tsp_coz(depo_tur text, subeler int[] DEFAULT NULL)
+RETURNS TABLE (yontem text, tur int[], maliyet double precision, sure_s double precision,
+               mesafe_m double precision, iyilesme_yuzde double precision)
+LANGUAGE plpgsql VOLATILE AS $$
+DECLARE
+    depo int;
+    ss int[];
+    sayi int := public.parametre_sayi('tsp_rastgele_sayi')::int;
+    tohum double precision := public.parametre_sayi('tsp_tohum');
+    ort record;
+    turlar text[] := ARRAY['rastgele_en_iyi', 'en_yakin_komsu', 'pgr_tsp', 'pgr_tsp_iyilestirme'];
+    k int;
+    o record;
+BEGIN
+    SELECT nokta_id INTO depo FROM tedarik.tsp_nokta n WHERE n.tur = 'depo' AND n.depo_tur = tsp_coz.depo_tur;
+    IF depo IS NULL THEN RAISE EXCEPTION 'depo yok: %', depo_tur; END IF;
+    ss := coalesce(subeler, (SELECT array_agg(nokta_id ORDER BY nokta_id) FROM tedarik.tsp_nokta n WHERE n.tur = 'sube'));
+
+    SELECT avg(x.maliyet) AS maliyet, avg(x.sure_s) AS sure_s, avg(x.mesafe_m) AS mesafe_m INTO ort
+    FROM tedarik.rastgele_turlar(depo, ss, sayi, tohum) rt, LATERAL tedarik.tur_olcu(rt.tur) x;
+    yontem := 'rastgele_ortalama'; tur := NULL;
+    maliyet := ort.maliyet; sure_s := ort.sure_s; mesafe_m := ort.mesafe_m; iyilesme_yuzde := 0;
+    RETURN NEXT;
+
+    FOR k IN 1 .. cardinality(turlar) LOOP
+        yontem := turlar[k];
+        tur := CASE yontem
+            WHEN 'rastgele_en_iyi' THEN
+                (SELECT rt.tur FROM tedarik.rastgele_turlar(depo, ss, sayi, tohum) rt
+                 ORDER BY tedarik.tur_maliyet(rt.tur) LIMIT 1)
+            WHEN 'en_yakin_komsu' THEN tedarik.en_yakin_komsu(depo, ss)
+            WHEN 'pgr_tsp' THEN tedarik.pgr_tsp_tur(depo, ss)
+            WHEN 'pgr_tsp_iyilestirme' THEN tedarik.yerel_arama(tur)
+        END;
+        o := tedarik.tur_olcu(tur);
+        maliyet := o.maliyet; sure_s := o.sure_s; mesafe_m := o.mesafe_m;
+        iyilesme_yuzde := 100 * (ort.maliyet - o.maliyet) / ort.maliyet;
+        RETURN NEXT;
+    END LOOP;
+END $$;
