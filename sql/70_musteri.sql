@@ -178,7 +178,7 @@ BEGIN
         SELECT mm.*, CASE kip WHEN 'yaya' THEN mm.dugum_yaya ELSE mm.dugum_arac END AS dugum,
                      CASE kip WHEN 'yaya' THEN mm.dugum_yaya_m ELSE mm.dugum_arac_m END AS dugum_m
         FROM musteri.market mm
-        WHERE (istenen_tur IS NULL OR mm.tur = istenen_tur)
+        WHERE (istenen_tur IS NULL OR istenen_tur = 'mini' OR mm.tur = 'super')
     ),
     maliyet AS (
         SELECT c.end_vid, c.agg_cost

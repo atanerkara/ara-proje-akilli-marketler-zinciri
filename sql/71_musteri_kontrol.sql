@@ -34,7 +34,8 @@ SELECT count(*) FILTER (WHERE mesafe_m < kus_ucusu_m - 1) AS kus_ucusundan_kisa,
        count(*) FILTER (WHERE abs(ST_Length(rota_geom::geography) - mesafe_m) > 1) AS geometri_uzunlugu_farkli,
        count(*) FILTER (WHERE NOT ST_DWithin(ST_StartPoint(rota_geom)::geography, g::geography, 0.01)) AS baslangic_yanlis,
        count(*) FILTER (WHERE NOT ST_DWithin(ST_EndPoint(rota_geom)::geography, market_geom::geography, 0.01)) AS bitis_yanlis,
-       count(*) FILTER (WHERE market_tur <> istenen) AS tur_yanlis,
+       count(*) FILTER (WHERE istenen = 'super' AND market_tur <> 'super') AS tur_yanlis,
+       count(*) FILTER (WHERE istenen = 'mini' AND mesafe_m > (SELECT s2.mesafe_m FROM sonuc s2 WHERE s2.no = sonuc.no AND s2.kip = sonuc.kip AND s2.istenen = 'super') + 1e-6) AS mini_superden_uzak,
        count(*) FILTER (WHERE kip = 'yaya' AND market_id IN (SELECT market_id FROM musteri.market WHERE dugum_yaya IS NULL)) AS karsi_kiyiya_yurume
 FROM sonuc;
 
