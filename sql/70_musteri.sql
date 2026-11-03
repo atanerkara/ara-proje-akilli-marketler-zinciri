@@ -80,3 +80,78 @@ RETURNS geometry LANGUAGE sql STABLE AS $$
     SELECT ST_Transform(ST_LineSubstring(ST_Transform(geom, public.parametre_sayi('bolge_srid')::int),
                                          oran1, oran2), 4326)
 $$;
+
+CREATE OR REPLACE FUNCTION musteri.rota_parca(lon double precision, lat double precision,
+                                              hedef_market int, kip text)
+RETURNS TABLE (sira int, kenar_id bigint, yol_adi text, uzunluk_m double precision,
+               sure_s double precision, geom geometry)
+LANGUAGE plpgsql STABLE AS $$
+DECLARE
+    p geometry := ST_SetSRID(ST_MakePoint(lon, lat), 4326);
+    b record;
+    m record;
+    hedef bigint;
+    v double precision := public.parametre_sayi('yaya_hiz_kmh') / 3.6;
+BEGIN
+    b := musteri.baglan(p, kip);
+    SELECT * INTO m FROM musteri.market mm WHERE mm.market_id = hedef_market;
+    hedef := CASE kip WHEN 'yaya' THEN m.dugum_yaya ELSE m.dugum_arac END;
+    IF hedef IS NULL THEN
+        RAISE EXCEPTION 'Market % bu kiple ulaşılabilir değil (%)', hedef_market, kip
+            USING ERRCODE = 'AM002';
+    END IF;
+
+    RETURN QUERY
+    WITH yol AS (
+        SELECT w.path_seq, w.node, w.edge, w.cost, lead(w.node) OVER (ORDER BY w.path_seq) AS sonraki
+        FROM pgr_withPoints(musteri.kenar_sql(kip),
+                            format('SELECT 1 AS pid, %s AS edge_id, %s::float8 AS fraction', b.kenar_id, b.oran),
+                            -1, hedef, 'b', directed => kip = 'arac') w
+    ),
+    parca AS (
+        SELECT y.path_seq, k.id, k.name,
+               CASE
+                   WHEN y.node = -1 AND y.sonraki = k.target THEN musteri.kenar_parcasi(k.geom, b.oran, 1)
+                   WHEN y.node = -1 THEN ST_Reverse(musteri.kenar_parcasi(k.geom, 0, b.oran))
+                   WHEN y.node = k.source THEN k.geom
+                   ELSE ST_Reverse(k.geom)
+               END AS g,
+               y.cost
+        FROM yol y JOIN ag.kenar k ON k.id = y.edge
+    )
+    SELECT 0, NULL::bigint, 'bağlantı'::text, b.baglanti_m, b.baglanti_m / v, ST_MakeLine(p, b.yol_noktasi)
+    UNION ALL
+    SELECT pa.path_seq, pa.id, pa.name, ST_Length(pa.g::geography),
+           CASE kip WHEN 'yaya' THEN ST_Length(pa.g::geography) / v ELSE pa.cost END, pa.g
+    FROM parca pa
+    UNION ALL
+    SELECT 1000000, NULL, 'bağlantı', CASE kip WHEN 'yaya' THEN m.dugum_yaya_m ELSE m.dugum_arac_m END,
+           CASE kip WHEN 'yaya' THEN m.dugum_yaya_m ELSE m.dugum_arac_m END / v,
+           ST_MakeLine((SELECT d.geom FROM ag.dugum d WHERE d.id = hedef), m.geom)
+    ORDER BY 1;
+END $$;
+
+CREATE OR REPLACE FUNCTION musteri.rota(lon double precision, lat double precision,
+                                        market_id int, kip text DEFAULT 'yaya')
+RETURNS TABLE (mesafe_m double precision, sure_s double precision, baglanti_m double precision,
+               geom geometry(LineString, 4326))
+LANGUAGE sql STABLE AS $$
+    SELECT sum(r.uzunluk_m), sum(r.sure_s), sum(r.uzunluk_m) FILTER (WHERE r.kenar_id IS NULL),
+           ST_MakeLine(r.geom ORDER BY r.sira)::geometry(LineString, 4326)
+    FROM musteri.rota_parca(lon, lat, market_id, kip) r
+$$;
+
+CREATE OR REPLACE FUNCTION musteri.rota_adim(lon double precision, lat double precision,
+                                             market_id int, kip text DEFAULT 'yaya')
+RETURNS TABLE (adim int, yol_adi text, mesafe_m double precision, sure_s double precision)
+LANGUAGE sql STABLE AS $$
+    WITH r AS (
+        SELECT r.*, coalesce(r.yol_adi, '(isimsiz yol)') AS ad,
+               coalesce(r.yol_adi, '(isimsiz yol)')
+                   IS DISTINCT FROM lag(coalesce(r.yol_adi, '(isimsiz yol)')) OVER (ORDER BY r.sira) AS yeni
+        FROM musteri.rota_parca(lon, lat, market_id, kip) r
+    ),
+    g AS (SELECT r.*, sum(r.yeni::int) OVER (ORDER BY r.sira) AS grup FROM r)
+    SELECT grup::int, min(ad), sum(uzunluk_m), sum(sure_s)
+    FROM g GROUP BY grup ORDER BY grup
+$$;
