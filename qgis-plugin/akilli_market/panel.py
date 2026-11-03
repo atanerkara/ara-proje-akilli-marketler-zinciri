@@ -1,11 +1,16 @@
 from qgis.core import (
     Qgis,
+    QgsCoordinateReferenceSystem,
     QgsCoordinateTransform,
+    QgsFeature,
+    QgsGeometry,
     QgsProject,
     QgsRasterLayer,
     QgsSettings,
     QgsApplication,
+    QgsVectorLayer,
 )
+from qgis.gui import QgsMapToolEmitPoint
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView,
@@ -16,6 +21,7 @@ from qgis.PyQt.QtWidgets import (
     QHeaderView,
     QLabel,
     QPushButton,
+    QSpinBox,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
@@ -118,11 +124,15 @@ class AkilliMarketPanel(QDockWidget):
         self.iface = iface
         self.ayar = QgsSettings()
         self.gorev = None
+        self.nokta_araci = QgsMapToolEmitPoint(iface.mapCanvas())
+        self.nokta_araci.canvasClicked.connect(self._musteri_noktasi)
+        self.son_nokta = None
 
         sekmeler = QTabWidget()
         sekmeler.addTab(self._baglanti_sekmesi(), "Bağlantı")
         sekmeler.addTab(self._konum_sekmesi(), "Konum")
         sekmeler.addTab(self._tedarik_sekmesi(), "Tedarik")
+        sekmeler.addTab(self._musteri_sekmesi(), "Müşteri")
         self.setWidget(sekmeler)
         self._baglantilari_doldur()
 
@@ -448,5 +458,107 @@ class AkilliMarketPanel(QDockWidget):
         except Exception as e:
             self._hata(e)
 
+    def _musteri_sekmesi(self):
+        w = QWidget()
+        d = QVBoxLayout(w)
+        form = QFormLayout()
+        self.kip_secimi = QComboBox()
+        for yazi, deger in (("Yaya ve araç", None), ("Yaya", "yaya"), ("Araç", "arac")):
+            self.kip_secimi.addItem(yazi, deger)
+        self.tur_secimi = QComboBox()
+        for yazi, deger in (("Mini (süper de karşılar)", "mini"), ("Süper", "super")):
+            self.tur_secimi.addItem(yazi, deger)
+        self.adet_secimi = QSpinBox()
+        self.adet_secimi.setRange(1, 10)
+        form.addRow("Ulaşım:", self.kip_secimi)
+        form.addRow("Market türü:", self.tur_secimi)
+        form.addRow("Kaç market:", self.adet_secimi)
+        d.addLayout(form)
+        self.nokta_dugmesi = QPushButton("Haritadan nokta seç")
+        self.nokta_dugmesi.setCheckable(True)
+        self.nokta_dugmesi.toggled.connect(self._nokta_araci_ac)
+        d.addWidget(self.nokta_dugmesi)
+        self.musteri_tablosu = _tablo(["Ulaşım", "Sıra", "Market", "Tür", "Mesafe (m)", "Süre (dk)"])
+        self.musteri_tablosu.itemSelectionChanged.connect(self._adimlari_goster)
+        d.addWidget(self.musteri_tablosu, 1)
+        d.addWidget(QLabel("Rota adımları (seçili satır):"))
+        self.adim_tablosu = _tablo(["Adım", "Yol", "Mesafe (m)", "Süre (sn)"])
+        d.addWidget(self.adim_tablosu, 1)
+        self.musteri_sonuc = []
+        return w
+
+    def _nokta_araci_ac(self, acik):
+        tuval = self.iface.mapCanvas()
+        if acik:
+            tuval.setMapTool(self.nokta_araci)
+        elif tuval.mapTool() is self.nokta_araci:
+            tuval.unsetMapTool(self.nokta_araci)
+
+    def _musteri_noktasi(self, nokta, _dugme):
+        tuval = self.iface.mapCanvas()
+        donusum = QgsCoordinateTransform(tuval.mapSettings().destinationCrs(),
+                                         QgsCoordinateReferenceSystem("EPSG:4326"), QgsProject.instance())
+        p = donusum.transform(nokta)
+        self.son_nokta = (p.x(), p.y())
+        kipler = [self.kip_secimi.currentData()] if self.kip_secimi.currentData() else ["yaya", "arac"]
+        tur = self.tur_secimi.currentData()
+        try:
+            vt = self.vt()
+            self.musteri_sonuc = []
+            for kip in kipler:
+                for r in vt.sorgu(f"""
+                        SELECT sira, market_id, coalesce(ad, '(isimsiz)'), market_tur, mesafe_m, sure_s,
+                               ST_AsText(market_geom), ST_AsText(rota_geom)
+                        FROM musteri.en_yakin_market({p.x()!r}, {p.y()!r}, {metin(kip)}, {metin(tur)},
+                                                     {self.adet_secimi.value()})"""):
+                    self.musteri_sonuc.append((kip, *r))
+        except Exception as e:
+            self._hata(e)
+            return
+        _doldur(self.musteri_tablosu, [("yaya" if r[0] == "yaya" else "araç", r[1], r[3], r[4],
+                                        round(r[5]), round(r[6] / 60, 1)) for r in self.musteri_sonuc])
+        self._musteri_katmanlari(p)
+
+    def _musteri_katmanlari(self, p):
+        nokta = QgsVectorLayer("Point?crs=EPSG:4326", "Müşteri", "memory")
+        rota = QgsVectorLayer("LineString?crs=EPSG:4326&field=kip:string&field=sira:integer&field=market:string"
+                              "&field=mesafe_m:double&field=sure_dk:double", "Rotalar", "memory")
+        market = QgsVectorLayer("Point?crs=EPSG:4326&field=kip:string&field=sira:integer&field=market:string"
+                                "&field=tur:string", "Bulunan marketler", "memory")
+        f = QgsFeature()
+        f.setGeometry(QgsGeometry.fromPointXY(p))
+        nokta.dataProvider().addFeatures([f])
+        for kip, sira, _mid, ad, tur, m, sn, market_wkt, rota_wkt in self.musteri_sonuc:
+            fr = QgsFeature(rota.fields())
+            fr.setAttributes([kip, sira, ad, m, sn / 60])
+            fr.setGeometry(QgsGeometry.fromWkt(rota_wkt))
+            rota.dataProvider().addFeatures([fr])
+            fm = QgsFeature(market.fields())
+            fm.setAttributes([kip, sira, ad, tur])
+            fm.setGeometry(QgsGeometry.fromWkt(market_wkt))
+            market.dataProvider().addFeatures([fm])
+        for k in (nokta, rota, market):
+            k.updateExtents()
+        stil.musteri_nokta(nokta)
+        stil.musteri_rota(rota)
+        stil.market(market)
+        stil.etiket(market, "\"market\"")
+        self._katmanlari_ekle("Müşteri", [(nokta, True), (market, True), (rota, True)])
+
+    def _adimlari_goster(self):
+        satirlar = self.musteri_tablosu.selectionModel().selectedRows()
+        if not satirlar or self.son_nokta is None:
+            return
+        kip, _sira, market_id = self.musteri_sonuc[satirlar[0].row()][:3]
+        lon, lat = self.son_nokta
+        try:
+            adimlar = self.vt().sorgu(f"""
+                SELECT adim, yol_adi, round(mesafe_m)::int, round(sure_s)::int
+                FROM musteri.rota_adim({lon!r}, {lat!r}, {market_id}, {metin(kip)})""")
+        except Exception as e:
+            self._hata(e)
+            return
+        _doldur(self.adim_tablosu, adimlar)
+
     def kapat(self):
-        pass
+        self._nokta_araci_ac(False)
