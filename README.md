@@ -43,6 +43,7 @@ Veri yükleme ve hesaplama (sırayla):
 ./scripts/07_depo.sh           # gerçek depo ve ideal depo
 ./scripts/08_konum.sh          # Voronoi, kapatma/genişletme, erişim, ihtiyaç
 ./scripts/09_tedarik.sh        # maliyet matrisi, TSP
+./scripts/10_musteri.sh        # en yakın market ve rota fonksiyonları
 ```
 
 Veri dosyaları `data/` altında tutulur (git'e girmez).
@@ -74,3 +75,15 @@ Depo, maliyet matrisi ve TSP rotaları `tedarik` şemasındadır:
 Aktif depo `depo_secim` parametresiyle seçilir (`ideal` veya `gercek`). TSP markası `tsp_marka`,
 maliyet ölçütü `tsp_maliyet` parametrelerinden okunur. Sadece tedarik modülünü yeniden hesaplamak
 için `CALL tedarik.hesapla();` çalıştırılabilir.
+
+## Müşteri modülü
+
+En yakın market ve yaya/araç rotası fonksiyonları:
+
+```sh
+./scripts/10_musteri.sh
+```
+
+Fonksiyonlar `musteri` şemasındadır: `musteri.en_yakin_market`, `musteri.rota`,
+`musteri.rota_adim`. `kip` olarak `yaya` veya `arac` kullanılır; süper marketler mini market
+isteğini de karşılar.
