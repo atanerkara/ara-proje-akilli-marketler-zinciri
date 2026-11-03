@@ -155,3 +155,48 @@ LANGUAGE sql STABLE AS $$
     SELECT grup::int, min(ad), sum(uzunluk_m), sum(sure_s)
     FROM g GROUP BY grup ORDER BY grup
 $$;
+
+CREATE OR REPLACE FUNCTION musteri.en_yakin_market(lon double precision, lat double precision,
+                                                   kip text DEFAULT 'yaya', istenen_tur text DEFAULT NULL,
+                                                   adet int DEFAULT 1)
+RETURNS TABLE (sira int, market_id int, ad text, marka text, market_tur text,
+               mesafe_m double precision, sure_s double precision, kus_ucusu_m double precision,
+               market_geom geometry(Point, 4326), rota_geom geometry(LineString, 4326))
+LANGUAGE plpgsql STABLE AS $$
+DECLARE
+    p geometry := ST_SetSRID(ST_MakePoint(lon, lat), 4326);
+    b record;
+    v double precision := public.parametre_sayi('yaya_hiz_kmh') / 3.6;
+BEGIN
+    IF istenen_tur IS NOT NULL AND istenen_tur NOT IN ('mini', 'super') THEN
+        RAISE EXCEPTION 'istenen_tur mini, super ya da NULL olmalı: %', istenen_tur;
+    END IF;
+    b := musteri.baglan(p, kip);
+
+    RETURN QUERY
+    WITH aday AS (
+        SELECT mm.*, CASE kip WHEN 'yaya' THEN mm.dugum_yaya ELSE mm.dugum_arac END AS dugum,
+                     CASE kip WHEN 'yaya' THEN mm.dugum_yaya_m ELSE mm.dugum_arac_m END AS dugum_m
+        FROM musteri.market mm
+        WHERE (istenen_tur IS NULL OR mm.tur = istenen_tur)
+    ),
+    maliyet AS (
+        SELECT c.end_vid, c.agg_cost
+        FROM pgr_withPointsCost(musteri.kenar_sql(kip),
+                                format('SELECT 1 AS pid, %s AS edge_id, %s::float8 AS fraction', b.kenar_id, b.oran),
+                                -1, (SELECT array_agg(DISTINCT a.dugum) FROM aday a WHERE a.dugum IS NOT NULL),
+                                'b', directed => kip = 'arac') c
+    ),
+    sirali AS (
+        SELECT a.market_id, a.ad, a.marka, a.tur, a.geom,
+               mc.agg_cost + CASE kip WHEN 'yaya' THEN a.dugum_m ELSE a.dugum_m / v END AS toplam
+        FROM aday a JOIN maliyet mc ON mc.end_vid = a.dugum
+        ORDER BY toplam, a.market_id
+        LIMIT adet
+    )
+    SELECT (row_number() OVER (ORDER BY s.toplam, s.market_id))::int, s.market_id, s.ad, s.marka, s.tur,
+           r.mesafe_m, r.sure_s, ST_Distance(p::geography, s.geom::geography), s.geom, r.geom
+    FROM sirali s
+    CROSS JOIN LATERAL musteri.rota(lon, lat, s.market_id, kip) r
+    ORDER BY 1;
+END $$;
