@@ -6,6 +6,11 @@ LANGUAGE sql IMMUTABLE AS $$
     SELECT lower(translate(p, 'İIıŞşĞğÜüÖöÇçÂâÎîÛû', 'iiissgguuooccaaiiuu'));
 $$;
 
+CREATE OR REPLACE FUNCTION public.ad_anahtari(ad text)
+RETURNS text LANGUAGE sql IMMUTABLE AS $$
+    SELECT split_part(public.ad_normal(coalesce(ad, '')), ' ', 1)
+$$;
+
 CREATE TABLE IF NOT EXISTS public.market_kural (
     sira     int PRIMARY KEY,
     desen    text NOT NULL,
@@ -61,6 +66,9 @@ LEFT JOIN LATERAL public.market_kurali(coalesce(m.brand, m.name)) k ON true
 WHERE ST_Within(m.geom, b.tampon);
 
 ALTER TABLE public.market ADD COLUMN id serial PRIMARY KEY;
+ALTER TABLE public.market
+    ADD COLUMN kaynak text NOT NULL DEFAULT 'osm';
+
 ALTER TABLE public.market
     ADD COLUMN dugum_arac bigint, ADD COLUMN dugum_arac_m double precision,
     ADD COLUMN dugum_yaya bigint, ADD COLUMN dugum_yaya_m double precision;
