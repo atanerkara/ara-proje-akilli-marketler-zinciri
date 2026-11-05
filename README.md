@@ -87,3 +87,27 @@ En yakın market ve yaya/araç rotası fonksiyonları:
 Fonksiyonlar `musteri` şemasındadır: `musteri.en_yakin_market`, `musteri.rota`,
 `musteri.rota_adim`. `kip` olarak `yaya` veya `arac` kullanılır; süper marketler mini market
 isteğini de karşılar.
+
+## İsteğe bağlı veriler
+
+Overture Maps marketleri, saha kontrol listesi ve zincir şubeleri (veri dosyaları `data/` altında,
+git'e girmez). Zincir listesi `data/zincir/zincir_magaza.csv` dosyasında
+`zincir,sube,adres,lat,lon,kaynak,tarih` sütunlarıyla tutulur.
+
+```sh
+./scripts/11_overture.sh      # Overture Maps marketleri ile OSM'yi karşılaştırır
+./scripts/13_saha_kontrol.sh   # saha kontrol listesi (CSV/KML)
+./scripts/14_zincir.sh         # zincir mağaza listesini yükler
+```
+
+Hesapları yeniden çalıştırmak için:
+
+```sql
+CALL public.hepsini_hesapla();   -- market + konum + tedarik + müşteri
+CALL konum.hesapla();            -- sadece konum modülü
+CALL tedarik.hesapla();          -- sadece tedarik modülü
+```
+
+Parametreler `public.parametre` tablosunda; örneğin market kaynağını değiştirmek için
+`market_kaynak` değerini `osm+overture` veya `osm+zincir+overture` yapıp
+`CALL public.hepsini_hesapla();` çalıştırabilirsiniz.
