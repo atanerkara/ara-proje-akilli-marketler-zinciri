@@ -25,7 +25,7 @@ INSERT INTO public.market_kural (sira, desen, tur, aciklama) VALUES
     (20, '\m(bufe|tekel|kuruyemis|sarkuteri|kahvalti)',    'haric', 'Büfe, tekel, kuruyemiş, şarküteri: temel gıda marketi değil'),
     (30, '\m(express|jet)\M',                              'mini',  'Zincirlerin küçük formatları (Carrefour Express, Hakmar Express, Migros Jet)'),
     (40, '^(a101|bim|sok)\M',                              'super', 'İndirim marketleri: birçok ürün kategorisi (ekip kararı)'),
-    (50, '^(migros|macrocenter|carrefour|carrefoursa|hakmar|mopas|file|onur|ozhan|happy center|metro)',
+    (50, '^(migros|macrocenter|carrefour|carrefoursa|hakmar|mopas|file|onur|ozhan|happy center|metro)\M',
                                                            'super', 'Süpermarket zincirleri'),
     (60, 'hiper|hyper',                                    'super', 'Adında hipermarket geçenler'),
     (70, '\mbakkal',                                       'mini',  'Bakkallar')
@@ -100,7 +100,8 @@ IF kaynaklar @> ARRAY['overture'] THEN
     END IF;
     INSERT INTO public.market (ad, marka, tur, kural_sira, bolge_ici, geom, kaynak, overture_id)
     SELECT o.ad, o.marka,
-           coalesce(k.tur, CASE o.kategori WHEN 'supermarket' THEN 'super' ELSE 'mini' END),
+           coalesce(k.tur, CASE WHEN o.kategori IN ('supermarket', 'superstore', 'warehouse_club_store')
+                                THEN 'super' ELSE 'mini' END),
            k.sira, o.bolge_ici, o.geom, 'overture', o.overture_id
     FROM overture.market o
     LEFT JOIN LATERAL public.market_kurali(o.ad) k ON true

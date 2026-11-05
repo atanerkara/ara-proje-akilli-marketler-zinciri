@@ -1,8 +1,10 @@
 -- Overture marketleri (isteğe bağlı)
 
 INSERT INTO public.parametre (anahtar, deger, aciklama) VALUES
-    ('overture_kategoriler', 'supermarket,grocery_store,convenience_store,organic_grocery_store',
-     'Market sayılacak Overture kategorileri (taxonomy.primary)'),
+    ('overture_kategoriler',
+     'supermarket,grocery_store,convenience_store,organic_grocery_store,superstore,warehouse_club_store',
+     'Market sayılacak Overture kategorileri (taxonomy.primary); superstore ve warehouse_club_store'
+     ' büyük marketler için (Mopaş, ... Süpermarketleri)'),
     ('overture_min_guven',   '0.5', 'Overture yerinin en düşük güven puanı (confidence, 0..1)'),
     ('overture_ayni_ad_m',   '100', 'Adının ilk kelimesi aynı OSM marketi bu kadar yakınsa aynı market (m)'),
     ('overture_yakin_m',     '25',  'Adı farklı da olsa bir OSM marketi bu kadar yakınsa aynı market (m)'),
