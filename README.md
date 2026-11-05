@@ -41,6 +41,9 @@ Veri yükleme ve hesaplama (sırayla):
 ./scripts/05_market.sh         # market türü (mini/süper/hariç) ve grafa bağlama
 ./scripts/06_nufus.sh          # TÜİK mahalle nüfusu ve eşleştirme
 ./scripts/07_depo.sh           # gerçek depo ve ideal depo
+./scripts/08_konum.sh          # Voronoi, kapatma/genişletme, erişim, ihtiyaç
+./scripts/09_tedarik.sh        # maliyet matrisi, TSP
+./scripts/10_musteri.sh        # en yakın market ve rota fonksiyonları
 ```
 
 Veri dosyaları `data/` altında tutulur (git'e girmez).
@@ -48,3 +51,63 @@ Veri dosyaları `data/` altında tutulur (git'e girmez).
 TÜİK nüfus CSV'si `data/tuik_mahalle_nufus_istanbul_2025.csv` olarak repoda hazırdır (İstanbul, 2025). Başka bir il için TÜİK MEDAS > ADNKS > Belediye, köy ve mahalle nüfusları seçilip CSV indirilir.
 
 Depo ayarları `config/bolge.env` içindedir; gerçek depo boş bırakılırsa sadece ideal depo hesaplanır.
+
+## Konum modülü
+
+Voronoi hizmet alanları, kapatma/genişletme adayları, erişim ve market ihtiyacı hesapları
+`konum` şemasında tutulur:
+
+```sh
+./scripts/08_konum.sh
+```
+
+Parametreler `public.parametre` tablosundaki `konum_*` değerleridir. Sadece konum modülünü
+yeniden hesaplamak için `CALL konum.hesapla();` çalıştırılabilir.
+
+## Tedarik modülü
+
+Depo, maliyet matrisi ve TSP rotaları `tedarik` şemasındadır:
+
+```sh
+./scripts/09_tedarik.sh
+```
+
+Aktif depo `depo_secim` parametresiyle seçilir (`ideal` veya `gercek`). TSP markası `tsp_marka`,
+maliyet ölçütü `tsp_maliyet` parametrelerinden okunur. Sadece tedarik modülünü yeniden hesaplamak
+için `CALL tedarik.hesapla();` çalıştırılabilir.
+
+## Müşteri modülü
+
+En yakın market ve yaya/araç rotası fonksiyonları:
+
+```sh
+./scripts/10_musteri.sh
+```
+
+Fonksiyonlar `musteri` şemasındadır: `musteri.en_yakin_market`, `musteri.rota`,
+`musteri.rota_adim`. `kip` olarak `yaya` veya `arac` kullanılır; süper marketler mini market
+isteğini de karşılar.
+
+## İsteğe bağlı veriler
+
+Overture Maps marketleri, saha kontrol listesi ve zincir şubeleri (veri dosyaları `data/` altında,
+git'e girmez). Zincir listesi `data/zincir/zincir_magaza.csv` dosyasında
+`zincir,sube,adres,lat,lon,kaynak,tarih` sütunlarıyla tutulur.
+
+```sh
+./scripts/11_overture.sh      # Overture Maps marketleri ile OSM'yi karşılaştırır
+./scripts/13_saha_kontrol.sh   # saha kontrol listesi (CSV/KML)
+./scripts/14_zincir.sh         # zincir mağaza listesini yükler
+```
+
+Hesapları yeniden çalıştırmak için:
+
+```sql
+CALL public.hepsini_hesapla();   -- market + konum + tedarik + müşteri
+CALL konum.hesapla();            -- sadece konum modülü
+CALL tedarik.hesapla();          -- sadece tedarik modülü
+```
+
+Parametreler `public.parametre` tablosunda; örneğin market kaynağını değiştirmek için
+`market_kaynak` değerini `osm+overture` veya `osm+zincir+overture` yapıp
+`CALL public.hepsini_hesapla();` çalıştırabilirsiniz.
