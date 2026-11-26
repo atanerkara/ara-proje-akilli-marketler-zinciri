@@ -5,14 +5,26 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const QueryTimeout = 30 * time.Second
+
+// SQL fonksiyonlarından gelen hata kodları (RAISE ... ERRCODE)
+const (
+	codePointTooFar       = "AM001"
+	codeMarketUnreachable = "AM002"
+)
+
+const geoJSONDigits = 6
 
 type Server struct {
 	db *pgxpool.Pool
@@ -25,6 +37,17 @@ func New(db *pgxpool.Pool) *Server {
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", s.health)
+	mux.HandleFunc("GET /api/region", s.region)
+
+	mux.HandleFunc("GET /api/location/service-areas", s.serviceAreas)
+	mux.HandleFunc("GET /api/location/access", s.access)
+	mux.HandleFunc("GET /api/location/need-areas", s.needAreas)
+	mux.HandleFunc("GET /api/location/need-suggestions", s.needSuggestions)
+	mux.HandleFunc("GET /api/location/closure-candidates", s.closureCandidates)
+	mux.HandleFunc("GET /api/location/expansion-candidates", s.expansionCandidates)
+
+	mux.HandleFunc("GET /api/supply/tsp", s.tsp)
+
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")
 	})
@@ -41,6 +64,57 @@ func (s *Server) health(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "region": region})
+}
+
+// tek SQL sorgusunun döndürdüğü satırları FeatureCollection JSON metnine çevirir
+func featureCollection(inner string) string {
+	return fmt.Sprintf(`SELECT json_build_object(
+    'type', 'FeatureCollection',
+    'features', coalesce(json_agg(json_build_object(
+        'type', 'Feature',
+        'id', t.id,
+        'geometry', ST_AsGeoJSON(t.geom, %d)::json,
+        'properties', to_jsonb(t) - 'id' - 'geom') ORDER BY t.id), '[]'::json))::text
+FROM (%s) t`, geoJSONDigits, inner)
+}
+
+func (s *Server) serveGeoJSON(w http.ResponseWriter, r *http.Request, notFound, sql string, args ...any) {
+	ctx, cancel := context.WithTimeout(r.Context(), QueryTimeout)
+	defer cancel()
+	var body *string
+	err := s.db.QueryRow(ctx, sql, args...).Scan(&body)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && body == nil) {
+		writeError(w, http.StatusNotFound, notFound)
+		return
+	}
+	if err != nil {
+		writeDBError(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/geo+json")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(*body))
+}
+
+// tanıdık hata kodlarını HTTP durumuna çevirir, diğerlerini loglayıp 500 döner
+func writeDBError(w http.ResponseWriter, r *http.Request, err error) {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) {
+		switch pgErr.Code {
+		case codePointTooFar:
+			writeError(w, http.StatusUnprocessableEntity, "point is too far from the road network")
+			return
+		case codeMarketUnreachable:
+			writeError(w, http.StatusNotFound, "market not found or not reachable in this mode")
+			return
+		}
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		writeError(w, http.StatusGatewayTimeout, "query timed out")
+		return
+	}
+	slog.Error("query failed", "path", r.URL.Path, "err", err)
+	writeError(w, http.StatusInternalServerError, "internal error")
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
