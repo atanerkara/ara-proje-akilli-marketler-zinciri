@@ -11,6 +11,9 @@
 .env.*
 !.env.example
 
+# Go
+backend/bin/
+
 # Python
 __pycache__/
 *.pyc
