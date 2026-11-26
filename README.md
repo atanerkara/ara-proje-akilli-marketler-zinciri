@@ -111,3 +111,14 @@ CALL tedarik.hesapla();          -- sadece tedarik modülü
 Parametreler `public.parametre` tablosunda; örneğin market kaynağını değiştirmek için
 `market_kaynak` değerini `osm+overture` veya `osm+zincir+overture` yapıp
 `CALL public.hepsini_hesapla();` çalıştırabilirsiniz.
+
+## Algoritma deneyi
+
+En kısa yol algoritmalarının (Dijkstra, çift yönlü Dijkstra, A*, çift yönlü A*, Floyd-Warshall,
+Johnson) karşılaştırması:
+
+```sh
+./scripts/12_algoritma_deneyi.sh
+```
+
+Sonuçlar `deney` şemasındadır ve modüllerin sonuçlarını etkilemez.
