@@ -48,6 +48,9 @@ func (s *Server) Routes() http.Handler {
 
 	mux.HandleFunc("GET /api/supply/tsp", s.tsp)
 
+	mux.HandleFunc("GET /api/markets", s.markets)
+	mux.HandleFunc("GET /api/markets/nearest", s.nearestMarkets)
+	mux.HandleFunc("GET /api/route", s.route)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")
 	})
