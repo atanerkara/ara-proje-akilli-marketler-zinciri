@@ -7,6 +7,7 @@ hesaplayan bir uygulama.
 Bileşenler:
 
 - `sql/`, `scripts/`, `config/`, `compose.yaml`: veritabanı, veri yükleme ve hesaplama betikleri
+- `backend/`: Go ile GeoJSON dönen REST servisi
 
 Hesaplamaların tamamı SQL/PL/pgSQL tarafında; istemciler sadece veritabanını çağırır.
 
@@ -14,6 +15,7 @@ Hesaplamaların tamamı SQL/PL/pgSQL tarafında; istemciler sadece veritabanın�
 
 - Docker ve Docker Compose
 - `osm2pgsql`, `osmium-tool`, `ogr2ogr` (GDAL)
+- Go 1.23+
 
 ## Veritabanı
 
@@ -122,3 +124,14 @@ Johnson) karşılaştırması:
 ```
 
 Sonuçlar `deney` şemasındadır ve modüllerin sonuçlarını etkilemez.
+
+## Backend (Go servisi)
+
+Veritabanı ayakta ve modüller hesaplanmış olmalı:
+
+```sh
+cd backend
+go run ./cmd/server
+```
+
+Uç noktalar ve örnek istekler için `backend/README.md` dosyasına bakın.
