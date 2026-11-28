@@ -1,4 +1,33 @@
 <resources>
 
     <string name="app_name">Akıllı Market</string>
+
+    <string name="mode_walk">Yürüyerek</string>
+    <string name="mode_drive">Araçla</string>
+    <string name="filter_any">Herhangi bir market</string>
+    <string name="filter_super">Sadece süper market</string>
+    <string name="use_my_location">Konumumu kullan</string>
+    <string name="locating">Konum alınıyor…</string>
+    <string name="hint_choose_point">Haritaya dokunarak bir nokta seçin ya da konumunuzu kullanın.</string>
+
+    <string name="type_mini">mini market</string>
+    <string name="type_super">süper market</string>
+    <string name="unnamed_market">Adsız market</string>
+
+    <string name="market_summary">%1$s · %2$s · %3$s</string>
+    <string name="distance_m">%1$s m</string>
+    <string name="distance_km">%1$s km</string>
+    <string name="duration_walk">%1$d dk yürüme</string>
+    <string name="duration_drive">%1$d dk araçla</string>
+
+    <string name="route_steps">Yol tarifi</string>
+    <string name="step_connector">Yola bağlantı</string>
+    <string name="step_connector_market">Markete bağlantı</string>
+    <string name="step_unnamed_road">İsimsiz yol</string>
+
+    <string name="error_network">Sunucuya ulaşılamadı. Servis çalışıyor mu?</string>
+    <string name="error_too_far">Seçtiğiniz nokta yola çok uzak. Bir yolun yakınını seçin.</string>
+    <string name="error_not_found">Bu ulaşım türüyle market bulunamadı.</string>
+    <string name="error_server">Sunucuda bir hata oluştu.</string>
+    <string name="error_location">Konum alınamadı. Haritaya dokunarak bir nokta seçebilirsiniz.</string>
 </resources>
