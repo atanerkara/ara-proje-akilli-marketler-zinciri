@@ -8,6 +8,7 @@ Bileşenler:
 
 - `sql/`, `scripts/`, `config/`, `compose.yaml`: veritabanı, veri yükleme ve hesaplama betikleri
 - `backend/`: Go ile GeoJSON dönen REST servisi
+- `android/`: en yakın market ve yolu gösteren Kotlin/Compose uygulaması
 
 Hesaplamaların tamamı SQL/PL/pgSQL tarafında; istemciler sadece veritabanını çağırır.
 
@@ -16,6 +17,7 @@ Hesaplamaların tamamı SQL/PL/pgSQL tarafında; istemciler sadece veritabanın�
 - Docker ve Docker Compose
 - `osm2pgsql`, `osmium-tool`, `ogr2ogr` (GDAL)
 - Go 1.23+
+- Android Studio / Android SDK (uygulama için)
 
 ## Veritabanı
 
@@ -134,4 +136,21 @@ cd backend
 go run ./cmd/server
 ```
 
-Uç noktalar ve örnek istekler için `backend/README.md` dosyasına bakın.
+Uç noktalar ve örnek istekler `backend/README.md` içinde.
+
+## Android uygulaması
+
+```sh
+cd android
+./gradlew assembleDebug
+./gradlew installDebug
+```
+
+Uygulama varsayılan olarak `http://127.0.0.1:8080` adresindeki servise bağlanır. Emülatörden
+veya USB ile bağlı telefondan yerel servise erişmek için `adb reverse tcp:8080 tcp:8080`
+kullanılabilir.
+
+Başka bir sunucu için: `./gradlew -PakilliMarket.apiUrl=http://ADRES:8080 installDebug`.
+Harita OpenStreetMap (osmdroid) tabanlı, arayüz Türkçe. Testler:
+`./gradlew testDebugUnitTest` (sayı biçimi) ve
+`ANDROID_SERIAL=emulator-5554 ./gradlew connectedDebugAndroidTest` (JSON ayrıştırma).
