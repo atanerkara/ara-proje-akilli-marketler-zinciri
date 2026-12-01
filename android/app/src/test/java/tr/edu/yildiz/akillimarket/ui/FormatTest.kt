@@ -8,7 +8,8 @@ class FormatTest {
     fun metresBelowOneKilometre() {
         assertEquals(DistanceText("850", km = false), formatDistance(846.0))
         assertEquals(DistanceText("0", km = false), formatDistance(4.0))
-        assertEquals(DistanceText("1000", km = false), formatDistance(999.0))
+        assertEquals(DistanceText("990", km = false), formatDistance(994.0))
+        assertEquals(DistanceText("1,0", km = true), formatDistance(999.0))
     }
 
     @Test
