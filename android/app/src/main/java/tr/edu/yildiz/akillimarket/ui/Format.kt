@@ -9,7 +9,7 @@ data class DistanceText(val number: String, val km: Boolean)
 
 // 1 km altını 10 m'ye yuvarlayıp metre, üstünü Türkçe biçimde ondalıklı kilometre gösterir
 fun formatDistance(metres: Double): DistanceText =
-    if (metres < 1000) {
+    if (metres < 995) {
         DistanceText(((metres / 10).roundToInt() * 10).toString(), km = false)
     } else {
         val f = NumberFormat.getNumberInstance(Locale.forLanguageTag("tr-TR")).apply {
