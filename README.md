@@ -9,6 +9,7 @@ Bileşenler:
 - `sql/`, `scripts/`, `config/`, `compose.yaml`: veritabanı, veri yükleme ve hesaplama betikleri
 - `backend/`: Go ile GeoJSON dönen REST servisi
 - `android/`: en yakın market ve yolu gösteren Kotlin/Compose uygulaması
+- `qgis-plugin/`: sonuçları QGIS'te gösteren eklenti
 
 Hesaplamaların tamamı SQL/PL/pgSQL tarafında; istemciler sadece veritabanını çağırır.
 
@@ -19,6 +20,7 @@ Hesaplamaların tamamı SQL/PL/pgSQL tarafında; istemciler sadece veritabanın�
 - Go 1.23+
 - Python 3 (`psycopg`, `matplotlib`; yalnızca `validation/` betikleri için)
 - Android Studio / Android SDK (uygulama için)
+- QGIS 4.x (eklenti için)
 
 ## Veritabanı
 
@@ -176,3 +178,14 @@ Başka bir sunucu için: `./gradlew -PakilliMarket.apiUrl=http://ADRES:8080 inst
 Harita OpenStreetMap (osmdroid) tabanlı, arayüz Türkçe. Testler:
 `./gradlew testDebugUnitTest` (sayı biçimi) ve
 `ANDROID_SERIAL=emulator-5554 ./gradlew connectedDebugAndroidTest` (JSON ayrıştırma).
+
+## QGIS eklentisi
+
+```sh
+./scripts/qgis_eklenti_kur.sh    # aktif QGIS profiline sembolik bağ
+./scripts/qgis_eklenti_test.sh   # arayüzsüz test
+```
+
+Kurduktan sonra QGIS'te Eklentiler > Eklentileri Yönet ve Yükle > Yüklü altından
+"Akıllı Market" eklentisini işaretleyin. Panelden kayıtlı PostGIS bağlantısı seçilir;
+parametreler düzenlenir, hesaplama düğmeleri saklı yordamları çağırır.
