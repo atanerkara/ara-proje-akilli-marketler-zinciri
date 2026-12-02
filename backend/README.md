@@ -9,13 +9,13 @@ fonksiyonlarında ve sonuç tablolarında; servis sadece parametreleri kontrol e
 Veritabanı ayakta ve modüller hesaplanmış olmalı (`../scripts/01..10_*.sh`).
 
 ```sh
-go run ./cmd/server
-ADDR=0.0.0.0:8080 go run ./cmd/server    # bütün ağ arayüzlerini dinler
-go test ./...
+../scripts/servis.sh                      # derler ve 127.0.0.1:8080'de başlatır
+ADDR=0.0.0.0:8080 ../scripts/servis.sh    # bütün ağ arayüzlerini dinler
+../scripts/servis_test.sh [-v]            # go vet + testler
 ```
 
 Ayarlar: `DATABASE_URL` ya da `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`
-ve `ADDR`.
+(`servis.sh` bunları `../.env` dosyasından alır) ve `ADDR`.
 
 ## Uç noktalar
 
