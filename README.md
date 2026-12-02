@@ -17,6 +17,7 @@ Hesaplamaların tamamı SQL/PL/pgSQL tarafında; istemciler sadece veritabanın�
 - Docker ve Docker Compose
 - `osm2pgsql`, `osmium-tool`, `ogr2ogr` (GDAL)
 - Go 1.23+
+- Python 3 (`psycopg`, `matplotlib`; yalnızca `validation/` betikleri için)
 - Android Studio / Android SDK (uygulama için)
 
 ## Veritabanı
@@ -55,6 +56,27 @@ Veri dosyaları `data/` altında tutulur (git'e girmez).
 TÜİK nüfus CSV'si `data/tuik_mahalle_nufus_istanbul_2025.csv` olarak repoda hazırdır (İstanbul, 2025). Başka bir il için TÜİK MEDAS > ADNKS > Belediye, köy ve mahalle nüfusları seçilip CSV indirilir.
 
 Depo ayarları `config/bolge.env` içindedir; gerçek depo boş bırakılırsa sadece ideal depo hesaplanır.
+
+## Doğrulama
+
+Python betikleri yalnızca SQL sonuçlarını bağımsız olarak denetler; analiz yapmaz
+(`psycopg`, `matplotlib` gerekir). Veri tabanı ve ilgili modül hesapları hazır olmalıdır:
+
+```sh
+python3 validation/erisim_dogrula.py     # erişim mesafeleri: bağımsız Dijkstra ile
+python3 validation/tsp_dogrula.py        # TSP: Held-Karp ile kesin çözüm karşılaştırması
+python3 validation/musteri_dogrula.py    # müşteri: en yakın market, bağımsız Dijkstra ile
+python3 validation/algoritma_dogrula.py  # en kısa yol algoritmaları: bağımsız Dijkstra ile
+python3 validation/hizmet_alani_gorsel.py <cikti.png>
+python3 validation/aday_gorsel.py <cikti.png>
+python3 validation/ihtiyac_gorsel.py <cikti.png>
+python3 validation/ornek_rota_gorsel.py <cikti.png>
+python3 validation/tsp_gorsel.py <cikti.png>
+python3 validation/musteri_gorsel.py <cikti.png> [lon lat]
+python3 validation/overture_gorsel.py <cikti.png>
+```
+
+Görsel betiklerin ve doğrulamaların ön koşulları dosyaların başında yazılıdır.
 
 ## Konum modülü
 
