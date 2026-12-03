@@ -2,16 +2,20 @@
 
 \pset footer off
 
+CREATE TEMP VIEW market_hepsi AS
+SELECT tur, kural_sira, ad, bolge_ici FROM public.market
+UNION ALL SELECT tur, kural_sira, ad, bolge_ici FROM public.market_haric;
+
 \echo '1. İlçe içi ve tampondaki marketler, türe göre'
 SELECT tur,
        count(*) FILTER (WHERE bolge_ici)     AS ilce_ici,
        count(*) FILTER (WHERE NOT bolge_ici) AS tampon
-FROM public.market GROUP BY tur ORDER BY tur;
+FROM market_hepsi GROUP BY tur ORDER BY tur;
 
 \echo '2. İlçe içi: hangi kural hangi marketleri yakaladı (kural boşsa: shop etiketinden)'
 SELECT tur, coalesce(kural_sira::text, 'shop') AS kural, count(*) AS adet,
        string_agg(DISTINCT coalesce(ad, '(isimsiz)'), ', ' ORDER BY coalesce(ad, '(isimsiz)')) AS adlar
-FROM public.market WHERE bolge_ici
+FROM market_hepsi WHERE bolge_ici
 GROUP BY tur, kural_sira ORDER BY tur, kural_sira NULLS LAST;
 
 \echo '3. Yol ağına bağlantı: markete en yakın ana bileşen düğümüne mesafe (m)'
