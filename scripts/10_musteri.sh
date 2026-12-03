@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Müşteri fonksiyonlarını oluşturur. Önce 05_market.sh çalışmalı.
+# Müşteri fonksiyonlarını oluşturur. Önce 05_market.sh, 06_nufus.sh, 07_depo.sh, 08_konum.sh ve 09_tedarik.sh çalışmalı.
 source "$(dirname "$0")/lib.sh"
 gerekli docker
 db_calisiyor_mu
