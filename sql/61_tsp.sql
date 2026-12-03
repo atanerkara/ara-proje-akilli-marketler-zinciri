@@ -5,11 +5,12 @@ RETURNS int[] LANGUAGE sql IMMUTABLE AS $$
     SELECT coalesce(array_agg(x ORDER BY o DESC), '{}') FROM unnest(a) WITH ORDINALITY u(x, o)
 $$;
 
+DROP FUNCTION IF EXISTS tedarik.tur_olcu(int[]);
+
 CREATE OR REPLACE FUNCTION tedarik.tur_olcu(tur int[],
-    OUT maliyet double precision, OUT sure_s double precision, OUT mesafe_m double precision, OUT eksik int)
+    OUT maliyet double precision, OUT sure_s double precision, OUT mesafe_m double precision)
 LANGUAGE sql STABLE AS $$
-    SELECT sum(m.maliyet), sum(m.sure_s), sum(m.mesafe_m),
-           cardinality(tur) - count(m.kaynak)::int
+    SELECT sum(m.maliyet), sum(m.sure_s), sum(m.mesafe_m)
     FROM generate_subscripts(tur, 1) i
     LEFT JOIN tedarik.matris m
            ON m.kaynak = tur[i]
@@ -103,9 +104,10 @@ CREATE OR REPLACE FUNCTION tedarik.rastgele_turlar(depo int, subeler int[], sayi
 RETURNS TABLE (deneme int, tur int[]) LANGUAGE plpgsql VOLATILE AS $$
 BEGIN
     PERFORM setseed(tohum);
-    FOR deneme IN 1 .. sayi LOOP
+    FOR i IN 1 .. sayi LOOP
         SELECT depo || array_agg(s ORDER BY random()) INTO tur
         FROM unnest(subeler) s;
+        deneme := i;
         RETURN NEXT;
     END LOOP;
 END $$;
