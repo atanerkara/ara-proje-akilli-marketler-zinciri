@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TÜİK mahalle nüfusunu yükler ve OSM mahalleleriyle eşleştirir. Önce 03 çalışmalı.
+# TÜİK mahalle nüfusunu yükler ve OSM mahalleleriyle eşleştirir. Önce 03_osm_yukle.sh ve 05_market.sh çalışmalı.
 source "$(dirname "$0")/lib.sh"
 gerekli docker
 db_calisiyor_mu

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gerçek ve ideal depoyu hesaplar. Önce 05_market.sh çalışmalı.
+# Gerçek ve ideal depoyu hesaplar. Önce 05_market.sh ve 06_nufus.sh çalışmalı.
 source "$(dirname "$0")/lib.sh"
 gerekli docker
 db_calisiyor_mu

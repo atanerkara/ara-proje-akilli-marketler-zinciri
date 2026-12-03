@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Konum modülünü çalıştırır. Önce 06_nufus.sh çalışmalı.
+# Konum modülünü çalıştırır. Önce 05_market.sh ve 06_nufus.sh çalışmalı.
 source "$(dirname "$0")/lib.sh"
 gerekli docker
 db_calisiyor_mu
