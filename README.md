@@ -155,11 +155,12 @@ cd android
 ./gradlew installDebug
 ```
 
-Uygulama varsayılan olarak `http://127.0.0.1:8080` adresindeki servise bağlanır. Emülatörden
-veya USB ile bağlı telefondan yerel servise erişmek için:
+Uygulama emülatörde varsayılan olarak `http://10.0.2.2:8080` adresindeki servise bağlanır.
+USB ile bağlı telefon ve yerel servis için:
 
 ```sh
 ./scripts/android_baglan.sh [cihaz_seri]   # adb reverse tcp:8080 tcp:8080
+cd android && ./gradlew -PakilliMarket.apiUrl=http://127.0.0.1:8080 installDebug
 ```
 
 Başka bir sunucu için: `./gradlew -PakilliMarket.apiUrl=http://ADRES:8080 installDebug`.
