@@ -42,14 +42,16 @@ uretec AS (
     WHERE vm.ayni_yaka
 ),
 hucre AS (
-    SELECT (ST_Dump(-- Voronoi metrik koordinatta hesaplanmalı
-            ST_VoronoiPolygons(
-                ST_Collect(u.g), 0,
-                ST_Expand(ST_Envelope(ST_Transform(b.tampon, p.srid)), 1000)))).geom AS g
-    FROM uretec u, public.bolge b, p
-    GROUP BY b.tampon, p.srid
+    SELECT (x.d).path[1] AS hucre_id, (x.d).geom AS g
+    FROM (SELECT ST_Dump(-- Voronoi metrik koordinatta hesaplanmalı
+                     ST_VoronoiPolygons(
+                         ST_Collect(u.g), 0,
+                         ST_Expand(ST_Envelope(ST_Transform(b.tampon, p.srid)), 1000))) AS d
+          FROM uretec u, public.bolge b, p
+          GROUP BY b.tampon, p.srid) x
 )
 SELECT vm.market_id, vm.ad, vm.tur, vm.bolge_ici,
+       count(*) OVER (PARTITION BY h.hucre_id)::int AS hucre_market,
        ST_Multi(ST_CollectionExtract(ST_Intersection(h.g, k.g), 3)) AS geom_m
 FROM hucre h
 JOIN uretec u ON ST_Contains(h.g, u.g)
@@ -67,8 +69,8 @@ ALTER TABLE konum.hizmet_alani
 UPDATE konum.hizmet_alani SET alan_km2 = ST_Area(geom_m) / 1e6;
 
 UPDATE konum.hizmet_alani ha SET
-    nufus          = coalesce(x.nufus, 0),
-    nufus_ilce_ici = coalesce(x.nufus_ilce_ici, 0)
+    nufus          = coalesce(x.nufus, 0) / ha.hucre_market,
+    nufus_ilce_ici = coalesce(x.nufus_ilce_ici, 0) / ha.hucre_market
 FROM (
     SELECT ha2.market_id,
            sum(mk.nufus * ST_Area(ST_Intersection(ha2.geom_m, mk.geom_m)) / mk.alan_m2) AS nufus,

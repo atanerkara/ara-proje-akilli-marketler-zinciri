@@ -22,8 +22,9 @@ COMMENT ON TABLE public.market_kural IS
 
 INSERT INTO public.market_kural (sira, desen, tur, aciklama) VALUES
     (10, 'koctas',                                         'haric', 'Yapı market; OSM''de yanlışlıkla supermarket'),
+    (15, 'western union|fabrika satis|^real hipermarket',  'haric', 'Para transferi, fabrika satış mağazası, kapanmış zincir (Real)'),
     (20, '\m(bufe|tekel|kuruyemis|sarkuteri|kahvalti)',    'haric', 'Büfe, tekel, kuruyemiş, şarküteri: temel gıda marketi değil'),
-    (30, '\m(express|jet)\M',                              'mini',  'Zincirlerin küçük formatları (Carrefour Express, Hakmar Express, Migros Jet)'),
+    (30, '\m(express|jet)\M|^macrokiosk\M',               'mini',  'Zincirlerin küçük formatları (Carrefour Express, Hakmar Express, Migros Jet, Macrokiosk)'),
     (40, '^(a101|bim|sok)\M',                              'super', 'İndirim marketleri: birçok ürün kategorisi (ekip kararı)'),
     (50, '^(migros|macrocenter|carrefour|carrefoursa|hakmar|mopas|file|onur|ozhan|happy center|metro)\M',
                                                            'super', 'Süpermarket zincirleri'),
@@ -113,6 +114,13 @@ IF kaynaklar @> ARRAY['overture'] THEN
     ORDER BY o.fid;
 END IF;
 
+DROP TABLE IF EXISTS public.market_haric;
+CREATE TABLE public.market_haric AS SELECT * FROM public.market WHERE tur = 'haric';
+ALTER TABLE public.market_haric ADD PRIMARY KEY (id);
+COMMENT ON TABLE public.market_haric IS
+    'Market sayılmayan kayıtlar (büfe, tekel, yapı market ...); yalnızca eşleştirme ve kontrol için';
+DELETE FROM public.market WHERE tur = 'haric';
+
 ALTER TABLE public.market
     ADD COLUMN dugum_arac bigint, ADD COLUMN dugum_arac_m double precision,
     ADD COLUMN dugum_yaya bigint, ADD COLUMN dugum_yaya_m double precision;
@@ -131,7 +139,7 @@ CREATE INDEX ON public.market USING gist (geom);
 CREATE INDEX ON public.market (tur);
 
 COMMENT ON TABLE public.market IS
-    'Tampon içindeki marketler: tür (mini/super/haric), ilçe içi mi, en yakın araç/yaya düğümü';
+    'Tampon içindeki marketler: tür (mini/super), ilçe içi mi, en yakın araç/yaya düğümü';
 END $yordam$;
 COMMENT ON PROCEDURE public.market_hesapla(text) IS 'Market tablosu: OSM (+ market_kaynak: zincir, Overture), sınıflandırma, yol ağına bağlama';
 

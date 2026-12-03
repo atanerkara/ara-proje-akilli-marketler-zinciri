@@ -150,7 +150,8 @@ CREATE INDEX ON zincir.market USING gist (geom);
 FOR r IN
     SELECT z.sira, m.id, ST_Distance(z.geom::geography, m.geom::geography) AS d
     FROM zincir.market z
-    JOIN public.market m
+    JOIN (SELECT id, ad, kaynak, kural_sira, geom FROM public.market
+          UNION ALL SELECT id, ad, kaynak, kural_sira, geom FROM public.market_haric) m
       ON m.kaynak = 'osm' AND public.ad_anahtari(m.ad) = z.anahtar
      AND ST_DWithin(z.geom::geography, m.geom::geography,
                     CASE WHEN z.konum = 'site' THEN public.parametre_sayi('zincir_ayni_m')

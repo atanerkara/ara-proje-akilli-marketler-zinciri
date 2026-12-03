@@ -48,7 +48,8 @@ ALTER TABLE overture.market
 UPDATE overture.market o SET (osm_market_id, eslesme_m, eslesme) = (
     SELECT m.id, ST_Distance(m.geom::geography, o.geom::geography),
            CASE WHEN public.ad_anahtari(m.ad) = o.anahtar THEN 'osm_ayni_ad' ELSE 'osm_yakin' END
-    FROM public.market m
+    FROM (SELECT id, ad, kaynak, kural_sira, geom FROM public.market
+          UNION ALL SELECT id, ad, kaynak, kural_sira, geom FROM public.market_haric) m
     WHERE m.kaynak = 'osm'
       AND ST_DWithin(m.geom::geography, o.geom::geography, public.parametre_sayi('overture_ayni_ad_m'))
       AND (public.ad_anahtari(m.ad) = o.anahtar
