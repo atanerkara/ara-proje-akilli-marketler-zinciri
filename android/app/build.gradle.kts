@@ -18,8 +18,9 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Go servisinin adresi; emülatör ve adb reverse ile bağlı telefon için varsayılan yerel
-        val apiUrl = providers.gradleProperty("akilliMarket.apiUrl").getOrElse("http://127.0.0.1:8080")
+        // Go servisinin adresi; emülatörde 10.0.2.2 bilgisayardaki servise gider.
+        // Yerel adb reverse ya da başka sunucu: ./gradlew -PakilliMarket.apiUrl=http://127.0.0.1:8080 ...
+        val apiUrl = providers.gradleProperty("akilliMarket.apiUrl").getOrElse("http://10.0.2.2:8080")
         buildConfigField("String", "API_URL", "\"$apiUrl\"")
     }
 
