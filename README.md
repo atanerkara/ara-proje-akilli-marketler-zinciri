@@ -21,6 +21,13 @@ Hesaplamaların tamamı SQL/PL/pgSQL tarafında; istemciler sadece veritabanın�
 - Android Studio / Android SDK (uygulama için)
 - QGIS 4.x (eklenti için)
 
+Arch/CachyOS örneği:
+
+```sh
+sudo pacman -S docker docker-compose qgis osm2pgsql go
+paru -S osmium-tool
+```
+
 ## Veritabanı
 
 ```sh
@@ -134,8 +141,8 @@ Sonuçlar `deney` şemasındadır ve modüllerin sonuçlarını etkilemez.
 Veritabanı ayakta ve modüller hesaplanmış olmalı:
 
 ```sh
-cd backend
-go run ./cmd/server
+./scripts/servis.sh              # derler, 127.0.0.1:8080'de başlatır
+./scripts/servis_test.sh         # go vet + testler
 ```
 
 Uç noktalar ve örnek istekler `backend/README.md` içinde.
@@ -149,8 +156,11 @@ cd android
 ```
 
 Uygulama varsayılan olarak `http://127.0.0.1:8080` adresindeki servise bağlanır. Emülatörden
-veya USB ile bağlı telefondan yerel servise erişmek için `adb reverse tcp:8080 tcp:8080`
-kullanılabilir.
+veya USB ile bağlı telefondan yerel servise erişmek için:
+
+```sh
+./scripts/android_baglan.sh [cihaz_seri]   # adb reverse tcp:8080 tcp:8080
+```
 
 Başka bir sunucu için: `./gradlew -PakilliMarket.apiUrl=http://ADRES:8080 installDebug`.
 Harita OpenStreetMap (osmdroid) tabanlı, arayüz Türkçe. Testler:
