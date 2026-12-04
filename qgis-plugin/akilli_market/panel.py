@@ -249,7 +249,7 @@ class AkilliMarketPanel(QDockWidget):
     def _baglanti_degisti(self, ad):
         if not ad:
             self.baglanti_bilgi.setText("QGIS'te kayıtlı PostGIS bağlantısı yok. Aşağıdaki düğmeyle oluşturun "
-                                        "ya da Katman menüsünden Veri Kaynağı Yöneticisi'ni açıp PostgreSQL bağlantısı ekleyin.")
+                                        "ya da Katman → Veri Kaynağı Yöneticisi → PostgreSQL'den ekleyin.")
             return
         self.ayar.setValue(AYAR + "baglanti", ad)
         try:
